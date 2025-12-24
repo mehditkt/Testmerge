@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Merge Lights - Jeu de Puzzle</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #2d5016 0%, #1a2f0d 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            touch-action: manipulation; 
+        }
+
+        .top-left-links {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 3000;
+        }
+
+        .side-link-button {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-decoration: none;
+            cursor: pointer;
+            width: 80px;
+            padding: 10px 5px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #8b5a2b 0%, #5c3a1a 100%);
+            border: 2px solid #3d2817;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+
+        .side-link-button .icon { font-size: 2em; color: #c9e4b8; line-height: 1; }
+        .side-link-button .text { font-size: 0.8em; font-weight: bold; color: white; margin-top: 5px; }
+
+        .game-container {
+            background: rgba(139, 90, 43, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+            max-width: 600px;
+            width: 100%;
+            position: relative; 
+        }
+
+        h1 { color: #a8d08d; font-size: 2.5em; text-align: center; margin-bottom: 10px; text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3); }
+
+        .stats { display: flex; justify-content: space-around; margin-bottom: 10px; gap: 10px; }
+
+        .stat-box {
+            background: linear-gradient(135deg, #4a7c2c 0%, #2d5016 100%);
+            color: white;
+            padding: 10px;
+            border-radius: 10px;
+            flex: 1;
+            text-align: center;
+        }
+
+        .stat-value { font-size: 1.5em; font-weight: bold; }
+
+        /* Barre d'objectif pour le mode niveaux */
+        .objective-container {
+            background: #3d2817;
+            height: 20px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+            overflow: hidden;
+            display: none;
+            border: 2px solid #a8d08d;
+        }
+        .objective-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #a8d08d, #ffd93d);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 4px;
+            background: #3d2817;
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .block {
+            aspect-ratio: 1;
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            user-select: none;
+            transition: transform 0.5s ease-in, opacity 0.3s ease;
+        }
+
+        .block.selected { transform: scale(1.1); box-shadow: 0 0 20px white; filter: brightness(1.3); }
+        .block.hinted { animation: hintPulse 0.5s infinite alternate; border: 3px solid #ffd93d; }
+        @keyframes hintPulse { from { transform: scale(1.05); } to { transform: scale(1.15); } }
+
+        .color-0 { background: linear-gradient(135deg, #ff6b6b, #ee5a6f); }
+        .color-1 { background: linear-gradient(135deg, #4ecdc4, #44a08d); }
+        .color-2 { background: linear-gradient(135deg, #ffd93d, #ffb627); }
+        .color-3 { background: linear-gradient(135deg, #a8e6cf, #6bcf9e); }
+        .color-4 { background: linear-gradient(135deg, #c77dff, #9d4edd); }
+        .color-5 { background: linear-gradient(135deg, #ff9ff3, #feca57); }
+
+        .controls { display: flex; gap: 8px; margin-bottom: 15px; flex-wrap: wrap; }
+        button { flex: 1; min-width: 80px; padding: 10px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-primary { background: linear-gradient(135deg, #4a7c2c 0%, #2d5016 100%); color: white; }
+        .btn-secondary { background: linear-gradient(135deg, #8b5a2b 0%, #5c3a1a 100%); color: white; }
+        .btn-success { background: linear-gradient(135deg, #6b9a4e 0%, #4a7c2c 100%); color: white; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        .menu-screen { position: fixed; inset: 0; background: linear-gradient(135deg, #2d5016 0%, #1a2f0d 100%); display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 2000; color: white; }
+        .menu-title { font-size: 4em; color: #a8d08d; text-shadow: 3px 3px 10px rgba(0,0,0,0.5); margin-bottom: 10px; }
+        .menu-btn { width: 250px; padding: 15px; margin: 10px; font-size: 1.2em; border-radius: 15px; border: 3px solid #a8d08d; background: linear-gradient(135deg, #4a7c2c, #2d5016); color: white; cursor: pointer; }
+        
+        .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); display: none; justify-content: center; align-items: center; z-index: 3000; color: white; text-align: center; }
+        .overlay.show { display: flex; }
+        .content-box { background: #8b5a2b; padding: 40px; border-radius: 20px; border: 5px solid #a8d08d; }
+
+        .hidden { display: none !important; }
+        .message { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); padding: 10px 20px; border-radius: 10px; z-index: 100; display: none; font-weight: bold; }
+        .message.show { display: block; }
+        .success { background: #d4edda; color: #155724; }
+    </style>
+</head>
+<body>
+    <div class="top-left-links">
+        <a href="https://discord.gg/xfNVbz5q4b" target="_blank" class="side-link-button">
+            <span class="icon">💬</span><span class="text">Discord</span>
+        </a>
+    </div>
+
+    <div class="menu-screen" id="menuScreen">
+        <div class="menu-title">Merge Lights</div>
+        <p style="margin-bottom: 30px;">Par Mehdi (ZoubirFamily)</p>
+        <button class="menu-btn" id="startLevelMode">🏆 Mode Niveaux (1-20)</button>
+        <button class="menu-btn" id="startRapide">Partie Rapide</button>
+        <button class="menu-btn" id="startTimer">Mode Chrono</button>
+        <button class="menu-btn" id="showProfile">Profil</button>
+    </div>
+
+    <div class="game-container" style="display: none;" id="gameContainer">
+        <h1 id="gameTitle">Merge Lights</h1>
+        <div class="message" id="message"></div> 
+
+        <div class="stats">
+            <div class="stat-box"><div>Score</div><div class="stat-value" id="score">0</div></div>
+            <div class="stat-box" id="timer-box"><div>Temps</div><div class="stat-value" id="timer">100</div></div>
+        </div>
+
+        <div class="objective-container" id="objectiveContainer">
+            <div class="objective-bar" id="objectiveBar"></div>
+        </div>
+
+        <div class="grid" id="grid"></div>
+
+        <div class="controls">
+            <button class="btn-primary" id="backJokerBtn">Back (3)</button>
+            <button class="btn-success" id="hintJokerBtn">Indice (4)</button>
+            <button class="btn-secondary" id="bombJokerBtn">Bomb (1)</button>
+            <button class="btn-secondary" id="menuBtn">Menu</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="statusOverlay">
+        <div class="content-box">
+            <h2 id="statusTitle">Niveau Réussi !</h2>
+            <p id="statusDesc">Score atteint</p>
+            <button class="menu-btn" id="statusActionBtn">Suivant</button>
+        </div>
+    </div>
+
+    <script>
+        const CONFIG = { GRID_SIZE: 8, COLORS: 6, MIN_GROUP: 2 };
+        
+        let gameState = {
+            grid: [], score: 0, mode: 'rapide', currentLevel: 1,
+            timeLeft: 100, isPaused: false, isGameOver: false,
+            selectedBlocks: new Set(), isDragging: false,
+            backJokers: 3, hintJokers: 4, bombJokers: 1, adUses: 2,
+            previousState: null, timerInterval: null
+        };
+
+        // Calcul des objectifs pour les 20 niveaux
+        function getLevelObjective(lvl) {
+            // Niv 1: 30pts / Niv 20: 500pts (progression linéaire ~25pts/lvl)
+            const targetScore = 30 + (lvl - 1) * 24.7; 
+            // Niv 1: 120s / Niv 20: 100s
+            const targetTime = 120 - (lvl - 1) * 1.05;
+            return { score: Math.round(targetScore), time: Math.round(targetTime) };
+        }
+
+        function initGame(mode, level = 1) {
+            gameState.mode = mode;
+            gameState.currentLevel = level;
+            gameState.score = 0;
+            gameState.isGameOver = false;
+            gameState.backJokers = 3; gameState.hintJokers = 4; gameState.bombJokers = 1;
+
+            const obj = getLevelObjective(level);
+            if (mode === 'levels') {
+                gameState.timeLeft = obj.time;
+                document.getElementById('objectiveContainer').style.display = 'block';
+                document.getElementById('gameTitle').textContent = `Niveau ${level}`;
+            } else {
+                gameState.timeLeft = mode === 'timer' ? 60 : 999;
+                document.getElementById('objectiveContainer').style.display = 'none';
+                document.getElementById('gameTitle').textContent = "Merge Lights";
+            }
+
+            createGrid();
+            renderGrid();
+            updateStats();
+            startTimer();
+            document.getElementById('menuScreen').classList.add('hidden');
+            document.getElementById('gameContainer').style.display = 'block';
+            document.getElementById('statusOverlay').classList.remove('show');
+        }
+
+        function createGrid() {
+            gameState.grid = Array(CONFIG.GRID_SIZE).fill(null).map(() => 
+                Array(CONFIG.GRID_SIZE).fill(null).map(() => Math.floor(Math.random() * CONFIG.COLORS))
+            );
+        }
+
+        function renderGrid() {
+            const gridEl = document.getElementById('grid');
+            gridEl.innerHTML = '';
+            for (let r = 0; r < CONFIG.GRID_SIZE; r++) {
+                for (let c = 0; c < CONFIG.GRID_SIZE; c++) {
+                    const block = document.createElement('div');
+                    block.className = `block color-${gameState.grid[r][c]}`;
+                    block.dataset.r = r; block.dataset.c = c;
+                    block.onmousedown = (e) => startDrag(r, c, e);
+                    block.onmouseenter = () => enterBlock(r, c);
+                    block.ontouchstart = (e) => startDrag(r, c, e);
+                    gridEl.appendChild(block);
+                }
+            }
+        }
+
+        function startDrag(r, c, e) {
+            if (gameState.isGameOver) return;
+            gameState.isDragging = true;
+            gameState.selectedBlocks.clear();
+            gameState.currentColor = gameState.grid[r][c];
+            addBlockToSelection(r, c);
+        }
+
+        function enterBlock(r, c) {
+            if (gameState.isDragging) addBlockToSelection(r, c);
+        }
+
+        function addBlockToSelection(r, c) {
+            const key = `${r}-${c}`;
+            if (gameState.grid[r][c] === gameState.currentColor && !gameState.selectedBlocks.has(key)) {
+                gameState.selectedBlocks.add(key);
+                document.querySelector(`[data-r="${r}"][data-c="${c}"]`).classList.add('selected');
+            }
+        }
+
+        document.onmouseup = document.ontouchend = () => {
+            if (!gameState.isDragging) return;
+            gameState.isDragging = false;
+            if (gameState.selectedBlocks.size >= CONFIG.MIN_GROUP) {
+                processMatch();
+            }
+            document.querySelectorAll('.block').forEach(b => b.classList.remove('selected'));
+        };
+
+        function processMatch() {
+            saveState();
+            const points = gameState.selectedBlocks.size * (gameState.selectedBlocks.size - 1);
+            gameState.score += points;
+            
+            gameState.selectedBlocks.forEach(key => {
+                const [r, c] = key.split('-').map(Number);
+                gameState.grid[r][c] = null;
+            });
+
+            applyGravity();
+            renderGrid();
+            updateStats();
+            checkWinCondition();
+        }
+
+        function applyGravity() {
+            for (let c = 0; c < CONFIG.GRID_SIZE; c++) {
+                let empty = CONFIG.GRID_SIZE - 1;
+                for (let r = CONFIG.GRID_SIZE - 1; r >= 0; r--) {
+                    if (gameState.grid[r][c] !== null) {
+                        gameState.grid[empty][c] = gameState.grid[r][c];
+                        if (empty !== r) gameState.grid[r][c] = null;
+                        empty--;
+                    }
+                }
+                for (let r = empty; r >= 0; r--) {
+                    gameState.grid[r][c] = Math.floor(Math.random() * CONFIG.COLORS);
+                }
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('timer').textContent = gameState.timeLeft;
+            document.getElementById('backJokerBtn').textContent = `Back (${gameState.backJokers})`;
+            document.getElementById('hintJokerBtn').textContent = `Indice (${gameState.hintJokers})`;
+            document.getElementById('bombJokerBtn').textContent = `Bomb (${gameState.bombJokers})`;
+
+            if (gameState.mode === 'levels') {
+                const obj = getLevelObjective(gameState.currentLevel);
+                const percent = Math.min(100, (gameState.score / obj.score) * 100);
+                document.getElementById('objectiveBar').style.width = percent + '%';
+            }
+        }
+
+        function checkWinCondition() {
+            if (gameState.mode === 'levels') {
+                const obj = getLevelObjective(gameState.currentLevel);
+                if (gameState.score >= obj.score) {
+                    winLevel();
+                }
+            }
+        }
+
+        function winLevel() {
+            stopTimer();
+            if (gameState.currentLevel >= 20) {
+                showStatus("FÉLICITATIONS !", "Tu as terminé les 20 niveaux !", "Menu");
+            } else {
+                showStatus("Niveau Réussi !", `Score de ${gameState.score} atteint.`, "Niveau Suivant");
+            }
+        }
+
+        function startTimer() {
+            clearInterval(gameState.timerInterval);
+            gameState.timerInterval = setInterval(() => {
+                gameState.timeLeft--;
+                updateStats();
+                if (gameState.timeLeft <= 0) {
+                    stopTimer();
+                    showStatus("Temps Écoulé !", "Tu n'as pas atteint l'objectif.", "Réessayer");
+                }
+            }, 1000);
+        }
+
+        function stopTimer() { clearInterval(gameState.timerInterval); }
+
+        function showStatus(title, desc, btnText) {
+            gameState.isGameOver = true;
+            document.getElementById('statusOverlay').classList.add('show');
+            document.getElementById('statusTitle').textContent = title;
+            document.getElementById('statusDesc').textContent = desc;
+            document.getElementById('statusActionBtn').textContent = btnText;
+        }
+
+        document.getElementById('statusActionBtn').onclick = () => {
+            if (document.getElementById('statusActionBtn').textContent === "Niveau Suivant") {
+                initGame('levels', gameState.currentLevel + 1);
+            } else if (document.getElementById('statusActionBtn').textContent === "Réessayer") {
+                initGame('levels', gameState.currentLevel);
+            } else {
+                location.reload();
+            }
+        };
+
+        // Jokers (simplifiés pour le code)
+        function saveState() { gameState.previousState = JSON.parse(JSON.stringify({grid: gameState.grid, score: gameState.score})); }
+        document.getElementById('backJokerBtn').onclick = () => {
+            if (gameState.backJokers > 0 && gameState.previousState) {
+                gameState.grid = gameState.previousState.grid;
+                gameState.score = gameState.previousState.score;
+                gameState.backJokers--;
+                renderGrid(); updateStats();
+            }
+        };
+        document.getElementById('bombJokerBtn').onclick = () => {
+            if (gameState.bombJokers > 0) {
+                createGrid(); renderGrid(); gameState.bombJokers--; updateStats();
+            }
+        };
+        document.getElementById('hintJokerBtn').onclick = () => {
+            if (gameState.hintJokers > 0) {
+                // Flash simple d'un bloc au hasard
+                const r = Math.floor(Math.random()*8), c = Math.floor(Math.random()*8);
+                const b = document.querySelector(`[data-r="${r}"][data-c="${c}"]`);
+                b.classList.add('hinted'); setTimeout(() => b.classList.remove('hinted'), 1000);
+                gameState.hintJokers--; updateStats();
+            }
+        };
+
+        document.getElementById('startLevelMode').onclick = () => initGame('levels', 1);
+        document.getElementById('startRapide').onclick = () => initGame('rapide');
+        document.getElementById('startTimer').onclick = () => initGame('timer');
+        document.getElementById('menuBtn').onclick = () => location.reload();
+
+    </script>
+</body>
+</html>
